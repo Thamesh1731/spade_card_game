@@ -58,6 +58,12 @@ export function AuthPanel({ user, onAuthChange }: AuthPanelProps) {
           },
         });
         if (signUpErr) throw signUpErr;
+        if (!data.session) {
+          setError(
+            "Account created! Please check your email inbox to confirm your address before signing in."
+          );
+          return;
+        }
         onAuthChange(data.user);
       } else {
         const { data, error: signInErr } = await supabase.auth.signInWithPassword(
