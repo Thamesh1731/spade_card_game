@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    background-color: #041d15;
+    color: #f8fafc;
+    overscroll-behavior: none;
+  }
+}
+
+.felt-surface {
+  background-color: #0b3b28;
+  background-image:
+    radial-gradient(ellipse at center, rgba(16, 102, 67, 0.45) 0%, rgba(4, 29, 21, 0.85) 100%),
+    url("/assets/backgrounds/felt-green1.png");
+  background-size: cover;
+  background-position: center;
+}
+
+.casino-panel {
+  background: rgba(6, 28, 20, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+}
+
+@keyframes cardDealIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-in {
+  animation: cardDealIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hide scrollbars cleanly in horizontal mobile hand tray */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
