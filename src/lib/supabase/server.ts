@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getSupabasePublicEnv, getSupabaseServiceRoleKey } from "./env";
 
 /**
@@ -50,10 +50,18 @@ export async function requireAuthenticatedUser(): Promise<
   { ok: true; user: User } | { ok: false; status: 401; error: string }
 > {
   const supabase = await createServerSupabaseClient();
+  const headerStore = await headers();
+  const authHeader = headerStore.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : undefined;
+
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser();
+  } = bearerToken
+    ? await supabase.auth.getUser(bearerToken)
+    : await supabase.auth.getUser();
 
   if (error || !user) {
     return { ok: false, status: 401, error: "Authentication required." };

@@ -1,4 +1,5 @@
 import type { BotDifficulty, Card } from "@/engine";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { PublicGameView } from "@/server/realtime-broadcaster";
 
 export class ApiClientError extends Error {
@@ -12,10 +13,24 @@ export class ApiClientError extends Error {
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  let authHeaders: Record<string, string> = {};
+  try {
+    const supabase = createBrowserSupabaseClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      authHeaders = { Authorization: `Bearer ${session.access_token}` };
+    }
+  } catch {
+    // Fallback to cookie-based auth when browser Supabase env is not initialized (e.g., mocked tests)
+  }
+
   const res = await fetch(url, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      ...authHeaders,
       ...(init?.headers ?? {}),
     },
   });

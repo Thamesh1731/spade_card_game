@@ -45,9 +45,23 @@ export function useRoomRealtime({
     if (isRecoveringRef.current) return;
     isRecoveringRef.current = true;
     try {
+      let authHeaders: Record<string, string> = {};
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaders = { Authorization: `Bearer ${session.access_token}` };
+        }
+      } catch {
+        // Fallback to cookies
+      }
+
       // Attempt atomic POST reconnect first (clears temporary bot takeover if active)
       const reconnectRes = await fetch(`/api/rooms/${roomId}/reconnect`, {
         method: "POST",
+        headers: authHeaders,
         cache: "no-store",
       });
 
@@ -69,8 +83,14 @@ export function useRoomRealtime({
 
       // Fallback to read-only state + hand endpoints
       const [stateRes, handRes] = await Promise.all([
-        fetch(`/api/rooms/${roomId}/state`, { cache: "no-store" }),
-        fetch(`/api/rooms/${roomId}/hand`, { cache: "no-store" }),
+        fetch(`/api/rooms/${roomId}/state`, {
+          headers: authHeaders,
+          cache: "no-store",
+        }),
+        fetch(`/api/rooms/${roomId}/hand`, {
+          headers: authHeaders,
+          cache: "no-store",
+        }),
       ]);
 
       if (!stateRes.ok || !handRes.ok) {
@@ -213,11 +233,21 @@ export function useRoomRealtime({
     void subscribe();
 
     // Server-side heartbeat every 8s (well inside the 20s disconnect grace period)
-    const heartbeatTimer = setInterval(() => {
+    const heartbeatTimer = setInterval(async () => {
       if (!unmounted && navigator.onLine) {
-        void fetch(`/api/rooms/${roomId}/heartbeat`, { method: "POST" }).catch(
-          () => undefined
-        );
+        let authHeaders: Record<string, string> = {};
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            authHeaders = { Authorization: `Bearer ${session.access_token}` };
+          }
+        } catch {}
+        void fetch(`/api/rooms/${roomId}/heartbeat`, {
+          method: "POST",
+          headers: authHeaders,
+        }).catch(() => undefined);
       }
     }, 8000);
 
